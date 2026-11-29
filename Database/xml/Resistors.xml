@@ -4522,16 +4522,6 @@
 		<FootprintRef1>3mm_trim</FootprintRef1>
 	</Part>
 	<Part>
-		<PartNumber>01543_15DR</PartNumber>
-		<Description>SMD Держатель</Description>
-		<Comment>Fuse</Comment>
-		<LibraryPath>Schematic\fuse.SchLib</LibraryPath>
-		<LibraryRef>Resistor</LibraryRef>
-		<Tolerance>1%</Tolerance>
-		<FootprintPath1>Footprints/Resistors/</FootprintPath1>
-		<FootprintRef1>01543_15DR</FootprintRef1>
-	</Part>
-	<Part>
 		<PartNumber>res_0603_N/A</PartNumber>
 		<Description>посадочное место 0603 под перемычку</Description>
 		<Comment>Resistor</Comment>
