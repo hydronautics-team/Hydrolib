@@ -179,4 +179,13 @@
 		<FootprintPath1>Footprints\SON-8_5x6.PcbLib</FootprintPath1>
 		<FootprintRef1>SON-8_5x6</FootprintRef1>
 	</Part>
+	<Part>
+		<PartNumber>AO4485</PartNumber>
+		<Description>P-канальный MOSFET, 40 В, 10 А</Description>
+		<Comment>AO4485</Comment>
+		<LibraryPath>Schematic\MOSFET_P-channel_8pin.SchLib</LibraryPath>
+		<LibraryRef>MOSFET_P-channel_8pin</LibraryRef>
+		<FootprintPath1>Footprints\SOP8.PcbLib</FootprintPath1>
+		<FootprintRef1>SOP8</FootprintRef1>
+	</Part>
 </Transistors>

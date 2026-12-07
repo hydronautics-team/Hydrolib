@@ -165,4 +165,28 @@
 		<Power>400</Power>
 		<Value>5 В</Value>
 	</Part>
+	<Part>
+		<PartNumber>SP721</PartNumber>
+		<Description>Диоды для защиты от ЭСР / диоды для подавления переходных скачков напряжения 6 CH DIODE ARRAY</Description>
+		<Comment>SP721</Comment>
+		<LibraryPath>Schematic\TVS\SP721.SchLib</LibraryPath>
+		<LibraryRef>SP721</LibraryRef>
+		<FootprintPath1>Footprints\SOIC-8.PcbLib</FootprintPath1>
+		<FootprintRef1>SOIC-8</FootprintRef1>
+		<VoltageNominal>35</VoltageNominal>
+		<Power>-</Power>
+		<Value>35 В</Value>
+	</Part>
+	<Part>
+		<PartNumber>SMBJ26CA</PartNumber>
+		<Description>Двунаправленный защитный диод на 26 В, рассеиваемая мощность 600 Вт</Description>
+		<Comment>SMBJ26CA</Comment>
+		<LibraryPath>Schematic\TVS\TVS_1_2dir.SchLib</LibraryPath>
+		<LibraryRef>TVS_1_2dir</LibraryRef>
+		<FootprintPath1>Footprints\SMB.PcbLib</FootprintPath1>
+		<FootprintRef1>SMB</FootprintRef1>
+		<VoltageNominal>26</VoltageNominal>
+		<Power>600</Power>
+		<Value>26 В</Value>
+	</Part>
 </TVS>

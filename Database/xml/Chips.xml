@@ -622,6 +622,15 @@
 		<FootprintRef1>URB2405YMD-15WR3</FootprintRef1>
 	</Part>
 	<Part>
+		<PartNumber>ICM-42688-P</PartNumber>
+		<Description>Датчик положения ICM-42688-P </Description>
+		<Comment>ICM-42688-P</Comment>
+		<LibraryPath>Schematic\ICM-42688-P.SchLib</LibraryPath>
+		<LibraryRef>ICM-42688-P</LibraryRef>
+		<FootprintPath1>Footprints\LGA-14.PcbLib</FootprintPath1>
+		<FootprintRef1>LGA-14</FootprintRef1>
+	</Part>
+	<Part>
 		<PartNumber>ADR02BUJZ</PartNumber>
 		<Description>Источник опорного напряжения, 5В</Description>
 		<Comment>ADR02BUJZ</Comment>
@@ -642,7 +651,7 @@
 	<Part>
 		<PartNumber>AP63203WU-7</PartNumber>
 		<Description>DC-DC Преобразователь</Description>
-		<Comment>0</Comment>
+		<Comment>AP63203WU-7</Comment>
 		<LibraryPath>Schematic\.SchLib</LibraryPath>
 		<LibraryRef>AP63203WU-7</LibraryRef>
 		<FootprintPath1>Footprints\SOT23-8.PcbLib</FootprintPath1>

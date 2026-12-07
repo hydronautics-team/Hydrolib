@@ -126,7 +126,6 @@
 		<LibraryRef>Conn_1pin</LibraryRef>
 		<FootprintPath1>Footprints\spacer_m2.5_h16.PcbLib</FootprintPath1>
 		<FootprintRef1>spacer_m2.5_h16</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>CR2032-VAY3-15.2</PartNumber>
@@ -136,7 +135,6 @@
 		<LibraryRef>Battery</LibraryRef>
 		<FootprintPath1>Footprints\CR2032-VAY3-15.2.PcbLib</FootprintPath1>
 		<FootprintRef1>CR2032-VAY3-15.2</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>4WayDIP</PartNumber>
@@ -146,7 +144,6 @@
 		<LibraryRef>CMP-47017-000002-1</LibraryRef>
 		<FootprintPath1>Footprints\4WayDIP.PcbLib</FootprintPath1>
 		<FootprintRef1>FP-NDS04V-MFG</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>Button_DIP_12x12</PartNumber>
@@ -156,7 +153,6 @@
 		<LibraryRef>Tact_button</LibraryRef>
 		<FootprintPath1>Footprints\Buttons\Button_DIP_12x12.PcbLib</FootprintPath1>
 		<FootprintRef1>Button_DIP_12x12</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>X322525MOB4SI</PartNumber>
@@ -166,7 +162,6 @@
 		<LibraryRef>XTAL_1-3_GND</LibraryRef>
 		<FootprintPath1>Footprints\XTAL\X322525MOB4SI.PcbLib</FootprintPath1>
 		<FootprintRef1>X322525MOB4SI</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>TSS-TD-19XA-XTR</PartNumber>
@@ -230,7 +225,6 @@
 		<LibraryRef>ASEK-32.768KHZ-LRT</LibraryRef>
 		<FootprintPath1>Footprints\XTAL\XTAL_ASEK-32.768KHZ-LRT.PcbLib</FootprintPath1>
 		<FootprintRef1>XTAL_ASEK-32.768KHZ-LRT</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>MF-FSMF010X-2</PartNumber>
@@ -239,7 +233,6 @@
 		<LibraryPath>Schematic\MF-FSMF010X-2.SchLib</LibraryPath>
 		<LibraryRef>MF-FSMF010X-2</LibraryRef>
 		<FootprintPath1>Footprints/Resistors/0603R.PcbLib</FootprintPath1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>KLS7-TS3601</PartNumber>
@@ -249,7 +242,6 @@
 		<LibraryRef>Tact_button</LibraryRef>
 		<FootprintPath1>Footprints\Buttons\KLS7-TS3601.PcbLib</FootprintPath1>
 		<FootprintRef1>KLS7-TS3601</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
 	</Part>
 	<Part>
 		<PartNumber>L-KLS5-CR2032-03</PartNumber>
@@ -259,6 +251,14 @@
 		<LibraryRef>Battery</LibraryRef>
 		<FootprintPath1>Footprints\L-KLS5-CR2032-03.PcbLib</FootprintPath1>
 		<FootprintRef1>L-KLS5-CR2032-03</FootprintRef1>
-		<FootprintPath3>Footprints\.PcbLib</FootprintPath3>
+	</Part>
+	<Part>
+		<PartNumber>01543_15DR</PartNumber>
+		<Description>01543.15DR, SMD Предохранитель + Держатель Очень быстродействующий 3,15А (8051399152)</Description>
+		<Comment>01543_15DR</Comment>
+		<LibraryPath>Schematic\fuse.SchLib</LibraryPath>
+		<LibraryRef>fuse</LibraryRef>
+		<FootprintPath1>Footprints\01543_15DR.PcbLib</FootprintPath1>
+		<FootprintRef1>01543_15DR</FootprintRef1>
 	</Part>
 </Other>
