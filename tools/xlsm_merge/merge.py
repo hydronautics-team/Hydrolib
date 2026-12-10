@@ -18,6 +18,7 @@ import zipfile
 
 from lxml import etree as ET
 import openpyxl
+from identity import IdentityError, key as identity_key, guard_formula_rows
 from openpyxl.formula.tokenizer import Tokenizer
 from openpyxl.formula.translate import Translator
 from openpyxl.utils import get_column_letter
@@ -213,9 +214,10 @@ class Book:
                 key = ('fixed', number)
             else:
                 identity = ws.cell(number, 1)
-                if identity.data_type == 'f':
-                    raise Conflict(f'{name}!A{number}: formula cannot be a component identity')
-                key = ('part', str(identity.value)) if identity.value is not None else ('unkeyed', number)
+                try:
+                    key = identity_key(ws, number)
+                except IdentityError as error:
+                    raise Conflict(str(error)) from error
             if key in rows:
                 raise Conflict(f'{name}: duplicate Part Number {key[1]!r}')
             values = {}
@@ -280,7 +282,7 @@ def workbook_changes(before, after):
         for row in ws.iter_rows(min_row=2):
             if not any(c.value is not None for c in row):
                 continue
-            key = ('part', str(row[0].value)) if row[0].value is not None else ('unkeyed', row[0].row)
+            key = identity_key(ws, row[0].row)
             if key in result:
                 raise Conflict(f'{ws.title}: duplicate Part Number {key[1]!r}; change list is ambiguous')
             result[key] = row
@@ -298,9 +300,10 @@ def workbook_changes(before, after):
         headers = lambda sheet: {c.column: c.value for c in sheet[1] if c.value is not None}
         if headers(before[ws.title]) != headers(ws):
             raise Conflict(f'{ws.title}: column schema changed; component change list is unavailable')
+        guard_formula_rows([before[ws.title], ws])
         old, new = records(before[ws.title]), records(ws)
         for key in sorted(old.keys() | new.keys(), key=str):
-            context = {'sheet': ws.title, 'part': key[1]}
+            context = {'sheet': ws.title, 'part': f'Формула A{key[1]}' if key[0] == 'formula' else key[1]}
             if key not in old or key not in new:
                 row = new[key] if key in new else old[key]
                 changes['added' if key in new else 'deleted'].append({**context, 'row': row[0].row})
@@ -358,6 +361,10 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
             result[name] = value
     lengths = {}
     for name, path in ours.sheets.items():
+        try:
+            guard_formula_rows([b.wb[name] for b in books])
+        except IdentityError as error:
+            raise Conflict(str(error)) from error
         parsed = [b.rows(name) for b in books]
         # Ignore viewport and used-range changes; other sheet metadata (including
         # hyperlink anchors/relationships) must be identical to avoid broken links.
@@ -411,7 +418,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
         for key in order:
             records = [m.get(key) for m in maps]
             signatures = [r[2] if r else MISSING for r in records]
-            context = {'sheet': name, 'record_type': key[0], 'part': key[1]}
+            context = {'sheet': name, 'record_type': key[0], 'part': f'Формула A{key[1]}' if key[0] == 'formula' else key[1]}
             # A delete/edit conflict selects the whole record. After selection,
             # exclude other versions so cell merging cannot resurrect old fields.
             if any(r is None for r in records) or key[0] in {'fixed', 'unkeyed'}:

@@ -1,6 +1,7 @@
 """Resolve a small, data-only subset of Excel path formulas against Git files."""
 import re
 from pathlib import PurePosixPath
+from identity import label as identity_label
 from openpyxl.formula.tokenizer import Tokenizer
 
 
@@ -93,7 +94,7 @@ def scan_file_refs(book, files):
                     continue
                 def add(code, message):
                     issues.append({'sheet': sheet.title, 'row': row,
-                        'part': str(sheet.cell(row, 1).value or ''), 'cell': cell.coordinate,
+                        'part': str(identity_label(sheet.cell(row, 1)) or ''), 'cell': cell.coordinate,
                         'field': heading, 'code': code, 'message': message})
                 try:
                     # Optional footprint formulas are often pre-filled for empty Ref slots.
