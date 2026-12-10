@@ -19,6 +19,7 @@ import zipfile
 from lxml import etree as ET
 import openpyxl
 from identity import IdentityError, key as identity_key, guard_formula_rows
+from sheet_metadata import reconcile_relationships, merge_layout, merge_hyperlinks, ignore_calc_features, merge_conditional_formatting
 from openpyxl.formula.tokenizer import Tokenizer
 from openpyxl.formula.translate import Translator
 from openpyxl.utils import get_column_letter
@@ -68,6 +69,7 @@ class Resolver:
         self.conflicts = []
         self.seen = set()
         self.changes = None
+        self.style_changes = []
         if document is not None:
             if document.get('version') != 1 or document.get('inputs') != self.inputs:
                 raise Conflict('Resolution file is stale: regenerate it for these three workbook versions')
@@ -111,6 +113,8 @@ class Resolver:
                   'conflicts': self.conflicts, 'conflict_side': self.conflict_side or 'manual'}
         if self.changes is not None:
             result['changes'] = self.changes
+        if status == 'merged':
+            result['style_changes'] = self.style_changes
         if message:
             result['message'] = message
         return result
@@ -144,39 +148,13 @@ def style_signature(element):
 
 
 class StylePool:
-    """Reconcile cell-XF indices while keeping shared style dependencies fixed."""
-    def __init__(self, books):
-        roots = [ET.fromstring(b.parts['xl/styles.xml']) for b in books]
-        def dependencies(root):
-            return tuple(style_signature(c) for c in root if c.tag != Q('cellXfs'))
-        if len({dependencies(r) for r in roots}) != 1:
-            raise Conflict('Style dependencies changed (fonts/fills/borders/number formats); manual review required')
-        root = deepcopy(roots[1])
-        target = root.find(Q('cellXfs'))
-        if target is None or any(c.tag != Q('xf') for c in target):
-            raise Conflict('Unsupported cell style table')
-        # Keep all ours indices unchanged for existing worksheet metadata.
-        indices = {style_signature(c): i for i, c in enumerate(target)}
-        maps = [None, {i: i for i in range(len(target))}, None]
-        for side in (0, 2):
-            mapping = {}
-            for i, cell_style in enumerate(roots[side].find(Q('cellXfs'))):
-                if cell_style.tag != Q('xf'):
-                    raise Conflict('Unsupported cell style record')
-                key = style_signature(cell_style)
-                if key not in indices:
-                    indices[key] = len(target)
-                    target.append(deepcopy(cell_style))
-                mapping[i] = indices[key]
-            maps[side] = mapping
-        # Duplicate ours entries must compare equal as well as display equally.
-        maps[1] = {i: indices[style_signature(c)] for i, c in enumerate(roots[1].find(Q('cellXfs')))}
-        for book, mapping in zip(books, maps):
-            book.style_map = mapping
-        target.set('count', str(len(target)))
-        self.data = (books[1].parts['xl/styles.xml']
-                     if all(b.parts['xl/styles.xml'] == books[1].parts['xl/styles.xml'] for b in books)
-                     else xml(root))
+    """Merge style definitions and normalize their dependent indices."""
+    def __init__(self, books, resolver):
+        from styles import reconcile
+        try:
+            self.data = reconcile(books, style_signature, xml, resolver)
+        except ValueError as error:
+            raise Conflict(str(error)) from error
 
 
 class Book:
@@ -325,12 +303,17 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
     resolver = resolver or Resolver((base_path, ours_path, theirs_path))
     books = [Book(p) for p in (base_path, ours_path, theirs_path)]
     base, ours, theirs = books
-    style_pool = StylePool(books)
+    style_pool = StylePool(books, resolver)
     if not (base.sheets == ours.sheets == theirs.sheets):
         raise Conflict('Sheet names/order/relationships changed; manual review required')
+    try:
+        sheet_rels = reconcile_relationships(books, xml)
+    except ValueError as error:
+        raise Conflict(str(error)) from error
     result = dict(ours.parts)
+    result.update(sheet_rels)
     result['xl/styles.xml'] = style_pool.data
-    handled = set(ours.sheets.values()) | {'xl/styles.xml'}
+    handled = set(ours.sheets.values()) | {'xl/styles.xml'} | set(sheet_rels)
     # Shared string indices are local to each ZIP; all emitted cells use inline strings.
     handled.update({'xl/sharedStrings.xml', 'xl/calcChain.xml', 'docProps/core.xml', 'docProps/app.xml'})
     tables = {n for b in books for n in b.parts if n.startswith('xl/tables/') and n.endswith('.xml')}
@@ -347,6 +330,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
                                      '{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}revisionPtr'}:
                         r.remove(child)
                 r.attrib.pop('{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable', None)
+                ignore_calc_features(r)
                 normalized.append(style_signature(r))
             if len(set(normalized)) != 1:
                 raise Conflict('Workbook structure changed')
@@ -371,7 +355,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
         def metadata(root, book):
             r = deepcopy(root)
             for child in list(r):
-                if child.tag in {Q('sheetData'), Q('dimension'), Q('sheetViews'), Q('cols')}:
+                if child.tag in {Q('sheetData'), Q('dimension'), Q('sheetViews'), Q('cols'), Q('sheetFormatPr'), Q('hyperlinks'), Q('conditionalFormatting')}:
                     r.remove(child)
             for col in r.iter(Q('col')):
                 if col.get('style') is not None:
@@ -380,6 +364,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
         if len({metadata(p[0], book) for p, book in zip(parsed, books)}) != 1:
             raise Conflict(f'{name}: worksheet metadata changed; manual review required')
         root = deepcopy(parsed[1][0])
+        merge_layout(parsed, root, resolver, style_signature, name)
         column_nodes = []
         for parsed_sheet, book in zip(parsed, books):
             cols = deepcopy(parsed_sheet[0].find(Q('cols')))
@@ -415,6 +400,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
             if key not in order:
                 order.append(key)
         last = 0
+        destinations = {}
         for key in order:
             records = [m.get(key) for m in maps]
             signatures = [r[2] if r else MISSING for r in records]
@@ -452,15 +438,35 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
                 vals = [r[2].get(col, MISSING) if r else MISSING for r in records]
                 display = [books[i].wb[name].cell(r[0], col).value if r and col in r[2] else MISSING
                            for i, r in enumerate(records)]
-                value = resolver.choose(*vals, {**context, 'kind': 'cell',
-                    'column': get_column_letter(col), 'field': ours.wb[name].cell(1, col).value}, display)
-                if value is MISSING:
-                    continue
-                i = next(i for i in (1, 2, 0) if vals[i] == value)
+                cell_context = {**context, 'column': get_column_letter(col),
+                                'field': ours.wb[name].cell(1, col).value}
+                if all(value is not MISSING for value in vals):
+                    contents = [value[:2] for value in vals]
+                    content = resolver.choose(*contents, {**cell_context, 'kind': 'cell'}, display)
+                    formats = [value[2] for value in vals]
+                    selected_style = resolver.choose(*formats, {**cell_context, 'kind': 'cell_style'},
+                                                     [books[1].style_details[v] for v in formats])
+                    i = next(i for i in (1, 2, 0) if contents[i] == content)
+                else:
+                    value = resolver.choose(*vals, {**cell_context, 'kind': 'cell'}, display)
+                    if value is MISSING:
+                        continue
+                    i = next(i for i in (1, 2, 0) if vals[i] == value)
+                    selected_style = value[2]
                 cell = books[i].copy_cell(name, col, records[i][0], dest)
+                cell.set('s', str(selected_style))
+                if vals[2] is not MISSING and vals[2][2] != selected_style:
+                    resolver.style_changes.append({**cell_context, 'row': dest,
+                        'before': books[1].style_details[vals[2][2]], 'after': books[1].style_details[selected_style]})
                 row.append(cell)
             data.append(row)
+            destinations[key] = dest
             last = dest
+        try:
+            merge_conditional_formatting(parsed, root, destinations, resolver, style_signature, name)
+            merge_hyperlinks(parsed, root, destinations, resolver, style_signature, name, ours.link_targets.get(name, {}))
+        except ValueError as error:
+            raise Conflict(str(error)) from error
         dim = root.find(Q('dimension'))
         if dim is not None:
             dim.set('ref', f'A1:{get_column_letter(ours.wb[name].max_column)}{last}')

@@ -93,6 +93,16 @@ def render(directory, outcome, repo, number, fork=False):
             place = ' / '.join(str(c[k]) for k in ('sheet', 'part', 'field') if k in c)
             if c.get('kind') == 'binary_part':
                 place = 'VBA: макросы различаются (выбираются целиком)'
+            elif c.get('kind') == 'cell_style':
+                place += ' / Оформление ячейки'
+            elif c.get('kind') == 'conditional_format':
+                place += ' / Все правила условного оформления листа'
+            elif c.get('kind') == 'sheet_layout':
+                place += ' / Параметры листа'
+            elif c.get('kind') == 'hyperlink':
+                place += ' / Гиперссылка'
+            elif c.get('kind') == 'style_definition':
+                place += ' / Определение стиля'
             elif c.get('kind') == 'column_layout':
                 place += ' / Оформление колонок'
             elif c.get('kind') == 'record':
@@ -151,6 +161,12 @@ def render(directory, outcome, repo, number, fork=False):
         artifacts_url = f'https://github.com/{repo}/actions/runs/{run_id}#artifacts' if run_id else url + 'xlsm-check.yml'
         parts.append('<h3>Индивидуальный выбор сторон</h3><p>Скачайте артефакт этого запуска и откройте <b>resolve-conflicts.html</b> в браузере. Выберите ours/theirs для каждого конфликта и нажмите «Скопировать решения». Затем в workflow объединения выберите <b>manual</b> и вставьте текст в <b>resolutions_json</b>. Редактировать JSON вручную не нужно.</p>')
         parts.append(f'<p><a href="{esc(artifacts_url)}">Открыть артефакты запуска</a>. Решения привязаны к этим версиям книг; после изменения PR нужен новый отчёт.</p>')
+    style_changes = report.get('style_changes', [])
+    if outcome == 'success' and style_changes:
+        parts.append(f'<h3>Изменения оформления: {len(style_changes)}</h3><table><tr><th>Лист</th><th>Компонент</th><th>Поле</th><th>Было</th><th>Стало</th></tr>')
+        for c in style_changes[:100]:
+            parts.append('<tr>' + ''.join('<td>' + display(c.get(k, '')) + '</td>' for k in ('sheet', 'part', 'field', 'before', 'after')) + '</tr>')
+        parts.append('</table><p>Полный список изменений оформления — в report.json.</p>')
     if outcome != 'success' and not unresolved and not (validation and validation['errors']):
         parts.append('<h3>Что мешает завершить слияние</h3><p>' + esc(message) + '</p>')
     parts.append('<h3>Что делать дальше</h3>')
@@ -163,7 +179,7 @@ def render(directory, outcome, repo, number, fork=False):
     elif unresolved:
         parts.append(f'<p>Откройте <a href="{url}xlsm-update.yml">Объединить XLSM</a> → Run workflow → master → номер PR {esc(number)} → ours или theirs → Run workflow. Независимые изменения сохранятся. При расхождении VBA выбирается весь VBA-проект стороны.</p>')
     elif outcome != 'success' and not (validation and validation['errors']):
-        parts.append('<p>Если причина — структура книги, шрифты или другие неподдерживаемые изменения, нужен ручной разбор. Выбор ours/theirs не обходит эти ограничения.</p>')
+        parts.append('<p>Если причина — структура книги или неподдерживаемые расширения оформления, нужен ручной разбор. Выбор ours/theirs не обходит эти ограничения.</p>')
     parts.append(f'<p><a href="{url}xlsm-check.yml">Повторить проверку по номеру PR</a>. Подробности и исходные книги находятся в Artifacts этого запуска.</p>')
     return '\n'.join(parts)
 

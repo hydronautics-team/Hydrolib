@@ -275,13 +275,12 @@ class MergeTests(unittest.TestCase):
         self.theirs = self.style_variant('theirs', 'B1', True, 'Value')
         self.assertTrue(self.run_merge()['B1'].alignment.wrapText)
 
-    def test_style_dependency_change_still_blocks(self):
+    def test_one_sided_font_change_is_preserved(self):
         with ZipFile(self.base) as z:
             root = E.fromstring(z.read('xl/styles.xml'))
         root.find(Q('fonts'))[0].find(Q('name')).set('val', 'Another Font')
         self.theirs = self.variant('theirs', {}, part=('xl/styles.xml', E.tostring(root)))
-        with self.assertRaisesRegex(Conflict, 'Style dependencies'):
-            self.run_merge()
+        self.assertEqual(self.run_merge()['B2'].font.name, 'Another Font')
 
     def test_vba_conflict_requires_choice_and_preserves_chosen_bytes(self):
         self.base = self.variant('macro-base', {}, part=('xl/vbaProject.bin', b'base'))

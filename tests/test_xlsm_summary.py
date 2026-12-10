@@ -108,3 +108,13 @@ class SummaryTests(unittest.TestCase):
             self.assertIn('resolve-conflicts.html', text)
             self.assertIn('/actions/runs/42#artifacts', text)
             self.assertIn('resolutions_json', text)
+
+
+    def test_style_conflicts_and_changes_are_visible(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'report.json').write_text(json.dumps({'conflicts': [
+                {'kind': 'cell_style', 'sheet': 'Parts', 'part': 'A', 'field': 'Value', 'ours': {'Шрифт': 'Arial'}, 'theirs': {'Шрифт': 'Courier'}, 'choice': None}]}))
+            self.assertIn('Оформление ячейки', render(d, 'failure', 'a/b', '13'))
+            Path(d, 'report.json').write_text(json.dumps({'style_changes': [
+                {'sheet': 'Parts', 'part': 'A', 'field': 'Value', 'before': 'old', 'after': 'new'}]}))
+            self.assertIn('Изменения оформления: 1', render(d, 'success', 'a/b', '13'))
