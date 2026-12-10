@@ -652,9 +652,18 @@
 		<PartNumber>AP63203WU-7</PartNumber>
 		<Description>DC-DC Преобразователь</Description>
 		<Comment>AP63203WU-7</Comment>
-		<LibraryPath>Schematic\.SchLib</LibraryPath>
+		<LibraryPath>Schematic\LM5141QRGERQ1.SchLib</LibraryPath>
 		<LibraryRef>AP63203WU-7</LibraryRef>
 		<FootprintPath1>Footprints\SOT23-8.PcbLib</FootprintPath1>
 		<FootprintRef1>SOT23-8</FootprintRef1>
+	</Part>
+	<Part>
+		<PartNumber>LM5141QRGERQ1</PartNumber>
+		<Description>Контроллер синхронного понижающего преобразователя с низким IQ, широкий вход 3.6-65 В, выход 1.5-15 В, 20А, 2.2 МГц, automotive грейд</Description>
+		<Comment>LM5141QRGERQ1</Comment>
+		<LibraryPath>Schematic\LM5141QRGERQ1.SchLib</LibraryPath>
+		<LibraryRef>LM5141QRGERQ1</LibraryRef>
+		<FootprintPath1>Footprints\VQFN24.PcbLib</FootprintPath1>
+		<FootprintRef1>VQFN24</FootprintRef1>
 	</Part>
 </Chips>
