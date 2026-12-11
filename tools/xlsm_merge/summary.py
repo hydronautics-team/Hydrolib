@@ -98,6 +98,8 @@ def render(directory, outcome, repo, number, fork=False):
             place = ' / '.join(str(c[k]) for k in ('sheet', 'part', 'field') if k in c)
             if c.get('kind') == 'binary_part':
                 place = 'VBA: макросы различаются (выбираются целиком)'
+            elif c.get('kind') == 'row_order':
+                place += ' / Порядок строк листа'
             elif c.get('kind') == 'cell_style':
                 place += ' / Оформление ячейки'
             elif c.get('kind') == 'conditional_format':
@@ -174,6 +176,16 @@ def render(directory, outcome, repo, number, fork=False):
         parts.append('</table><p>Полный список изменений оформления — в report.json.</p>')
     if outcome != 'success' and not unresolved and not (validation and validation['errors']):
         parts.append('<h3>Что мешает завершить слияние</h3><p>' + esc(message) + '</p>')
+    if outcome == 'success':
+        for heading, records, fields in [
+                ('Перемещения компонентов', report.get('row_moves', []), ('sheet', 'part', 'before', 'after')),
+                ('Перенесённые ссылки в формулах', report.get('formula_moves', []), ('sheet', 'cell', 'before', 'after'))]:
+            if not records:
+                continue
+            parts.append(f'<h3>{heading}: {len(records)}</h3><table><tr><th>Лист</th><th>Компонент / ячейка</th><th>Было</th><th>Стало</th></tr>')
+            for record in records[:100]:
+                parts.append('<tr>' + ''.join('<td>' + display(record.get(k, '')) + '</td>' for k in fields) + '</tr>')
+            parts.append('</table><p>Полный список — в report.json.</p>')
     parts.append('<h3>Что делать дальше</h3>')
     if result.get('mode') == 'fork_result':
         parts.append(f'<p>PR с результатом: <a href="{esc(result["url"])}">#{esc(result["number"])}</a>. Исходный PR и личный форк не изменены. Проверьте и примите новый PR; затем исходный можно закрыть вручную.</p>')
@@ -200,10 +212,3 @@ if __name__ == '__main__':
     Path('xlsm-artifacts/summary.html').write_text(output, encoding='utf-8')
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
         stream.write(output)
-
-
-
-
-
-
-

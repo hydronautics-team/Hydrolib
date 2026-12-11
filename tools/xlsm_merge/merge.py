@@ -19,6 +19,7 @@ import zipfile
 from lxml import etree as ET
 import openpyxl
 from identity import IdentityError, key as identity_key, guard_formula_rows
+from references import References, ReferenceError
 from sheet_metadata import reconcile_relationships, merge_layout, merge_hyperlinks, ignore_calc_features, merge_conditional_formatting
 from openpyxl.formula.tokenizer import Tokenizer
 from openpyxl.formula.translate import Translator
@@ -70,6 +71,8 @@ class Resolver:
         self.seen = set()
         self.changes = None
         self.style_changes = []
+        self.formula_moves = []
+        self.row_moves = []
         if document is not None:
             if document.get('version') != 1 or document.get('inputs') != self.inputs:
                 raise Conflict('Resolution file is stale: regenerate it for these three workbook versions')
@@ -115,6 +118,8 @@ class Resolver:
             result['changes'] = self.changes
         if status == 'merged':
             result['style_changes'] = self.style_changes
+            result['formula_moves'] = self.formula_moves
+            result['row_moves'] = self.row_moves
         if message:
             result['message'] = message
         return result
@@ -163,6 +168,11 @@ class Book:
         with zipfile.ZipFile(BytesIO(self.raw)) as z:
             self.parts = {n: z.read(n) for n in z.namelist()}
         self.wb = openpyxl.load_workbook(BytesIO(self.raw), keep_vba=False, data_only=False)
+        try:
+            self.references = References(self.wb)
+        except (ReferenceError, IdentityError) as error:
+            raise Conflict(str(error)) from error
+        self.pending_formulas = []
         root = ET.fromstring(self.parts['xl/workbook.xml'])
         rels = ET.fromstring(self.parts['xl/_rels/workbook.xml.rels'])
         targets = {r.get('Id'): r.get('Target') for r in rels}
@@ -205,10 +215,7 @@ class Book:
                 if cell.data_type == 'f':
                     if not isinstance(value, str):
                         raise Conflict(f'{name}!{coord}: array/data-table formula is unsupported')
-                    try:
-                        value = formula(value, coord, f'{cell.column_letter}1')
-                    except Conflict:
-                        value = ('anchored', coord, value)
+                    value = self.references.canonical(value, name)
                 # Compare content and cell style; cached formula values are ignored.
                 values[cell.column] = (cell.data_type, value, self.style_map[int(c.get('s', '0'))])
             rows[key] = (number, row, values)
@@ -238,7 +245,8 @@ class Book:
             # Expand shared formulas before moving them. Drop stale cached result.
             value = self.wb[name][coord].value
             f.attrib.clear()
-            f.text = formula(value, coord, target)[1:]
+            f.text = value[1:]
+            self.pending_formulas.append((name, coord, f, value))
             v = c.find(Q('v'))
             if v is not None:
                 c.remove(v)
@@ -255,6 +263,10 @@ def workbook_changes(before, after):
     Formula row offsets are normalized; caches and formatting are not data edits.
     """
     changes = {'added': [], 'deleted': [], 'modified': []}
+    try:
+        references = {id(book): References(book) for book in (before, after)}
+    except ReferenceError as error:
+        raise Conflict(str(error)) from error
     def records(ws):
         result = {}
         for row in ws.iter_rows(min_row=2):
@@ -267,10 +279,7 @@ def workbook_changes(before, after):
         return result
     def normalized(cell):
         if cell.data_type == 'f':
-            try:
-                return formula(cell.value, cell.coordinate, f'{cell.column_letter}1')
-            except Conflict:
-                return (cell.coordinate, cell.value)
+            return references[id(cell.parent.parent)].canonical(cell.value, cell.parent.title)
         return cell.value
     if before.sheetnames != after.sheetnames:
         raise Conflict('Sheet names/order changed; component change list is unavailable')
@@ -344,6 +353,8 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
         else:
             result[name] = value
     lengths = {}
+    all_destinations = {}
+    output_roots = {}
     for name, path in ours.sheets.items():
         try:
             guard_formula_rows([b.wb[name] for b in books])
@@ -390,15 +401,14 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
                    if h else None for h in headers]
         if any(h is None for h in headers) or not (schemas[0] == schemas[1] == schemas[2]):
             raise Conflict(f'{name}: column schema changed')
-        for key, record in maps[0].items():
-            for mapping in maps[1:]:
-                if key in mapping and mapping[key][0] != record[0]:
-                    raise Conflict(f'{name}/{key[1]}: existing rows moved; review references manually')
-        # Preserve our physical order; append new records from the other branch.
-        order = parsed[1][2] + [k for k in parsed[2][2] if k not in maps[1]]
-        for key in maps[0]:
-            if key not in order:
-                order.append(key)
+        common = set(maps[0]) & set(maps[1]) & set(maps[2])
+        skeletons = [tuple(k for k in p[2] if k in common) for p in parsed]
+        selected_order = resolver.choose(*skeletons, {'kind': 'row_order', 'sheet': name, 'field': 'Порядок строк'},
+                                         [[k[1] for k in order] for order in skeletons])
+        primary = next(i for i in (1, 2, 0) if skeletons[i] == selected_order)
+        secondary = 2 if primary == 1 else 1
+        order = parsed[primary][2] + [k for k in parsed[secondary][2] if k not in maps[primary]]
+        order += [k for k in maps[0] if k not in order]
         last = 0
         destinations = {}
         for key in order:
@@ -414,7 +424,7 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
                 selected = next(i for i in (1, 2, 0) if signatures[i] == merged)
                 records = [r if i == selected else None for i, r in enumerate(records)]
             # Keep existing gaps to preserve static anchors; imported rows append.
-            dest = max(last + 1, records[1][0] if records[1] else last + 1)
+            dest = max(last + 1, records[primary][0] if records[primary] else last + 1)
             if key[0] != 'part' and any(r and r[0] != dest for r in records):
                 raise Conflict(f'{name}/{key}: cannot move an unkeyed or fixed row')
             source = next(i for i in (1, 2, 0) if records[i])
@@ -471,6 +481,47 @@ def merge(base_path, ours_path, theirs_path, output, resolver=None):
         if dim is not None:
             dim.set('ref', f'A1:{get_column_letter(ours.wb[name].max_column)}{last}')
         lengths[name] = last
+        all_destinations[name] = destinations
+        output_roots[path] = root
+    for book in books:
+        if book.references.changed(all_destinations):
+            for sheet, rows in book.references.rows.items():
+                relocated = any(key in all_destinations[sheet] and all_destinations[sheet][key] != row
+                                for row, key in rows.items())
+                if relocated:
+                    root = ET.fromstring(book.parts[book.sheets[sheet]])
+                    if any(root.find(Q(tag)) is not None for tag in ('mergeCells', 'dataValidations', 'rowBreaks', 'drawing', 'legacyDrawing')):
+                        raise Conflict(f'{sheet}: anchored worksheet objects require manual review after row moves')
+    for book in books:
+        moved = book.references.changed(all_destinations)
+        for sheet, coordinate, node, value in book.pending_formulas:
+            try:
+                translated = book.references.rewrite(value, sheet, all_destinations, moved)
+                node.text = translated[1:]
+                if translated != value:
+                    resolver.formula_moves.append({'sheet': sheet, 'cell': node.getparent().get('r'),
+                        'source': coordinate, 'before': value, 'after': translated})
+            except ReferenceError as error:
+                raise Conflict(f'{sheet}!{coordinate}: {error}') from error
+    for sheet, destinations in all_destinations.items():
+        for original, key in theirs.references.rows[sheet].items():
+            if key[0] == 'part' and key in destinations and destinations[key] != original:
+                resolver.row_moves.append({'sheet': sheet, 'part': key[1], 'before': original, 'after': destinations[key]})
+    named_root = ET.fromstring(result['xl/workbook.xml'])
+    if ours.references.changed(all_destinations):
+        for definition in named_root.findall(Q('definedNames') + '/' + Q('definedName')):
+            value = '=' + (definition.text or '')
+            local_id = definition.get('localSheetId')
+            if local_id is None and any(t.type == 'OPERAND' and t.subtype == 'RANGE' and not local and '!' not in t.value
+                                        for t, local in ours.references.tokens(value)):
+                raise Conflict('Relative global named ranges require manual review after row moves')
+            try:
+                sheet = ours.wb.sheetnames[int(local_id)] if local_id is not None else ours.wb.sheetnames[0]
+                definition.text = ours.references.rewrite(value, sheet, all_destinations, True)[1:]
+            except (ReferenceError, ValueError, IndexError) as error:
+                raise Conflict(f'Named range {definition.get("name")}: {error}') from error
+        result['xl/workbook.xml'] = xml(named_root)
+    for path, root in output_roots.items():
         result[path] = xml(root)
     # Table IDs, columns, XML-map bindings must stay unchanged. Only resize ranges.
     for path in sorted(tables):
