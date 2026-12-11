@@ -39,9 +39,14 @@ def render(directory, outcome, repo, number, fork=False):
         title = '❌ Проверка не завершилась'
         error = directory / 'failure.txt'
         message = report.get('message') or (error.read_text(encoding='utf-8') if error.exists() else 'Проверка книги не запускалась или остановилась раньше. Откройте красный шаг в разделе Jobs.')
+    if outcome != 'success' and 'existing rows moved' in str(report.get('message', '')):
+        title = '⚠️ Слияние остановлено: перемещены строки компонентов'
+        message = 'Изменилось положение существующего компонента. Автоматический перенос связанных формул пока не поддерживается. Конфликты не проверены полностью. Техническая причина: ' + report['message']
     if outcome == 'success' and result:
         message = 'Объединение подготовлено. Перед использованием пересчитайте книгу в Excel и проверьте diff результата.'
     parts = [f'<h2>{title}</h2><p>{esc(message)}</p>', f'<p>PR: <a href="https://github.com/{esc(repo)}/pull/{esc(number)}">#{esc(number)}</a>. Наше (ours) — ветка PR; их (theirs) — целевая ветка.</p>']
+    conflict_status = (f'Найдено нерешённых конфликтов {len(unresolved)}; проверка не завершена'
+                       if unresolved else 'Поиск конфликтов не завершён')
     changes = report.get('changes')
     if outcome == 'success' and changes is not None:
         modified = changes.get('modified', [])
@@ -50,9 +55,9 @@ def render(directory, outcome, repo, number, fork=False):
     elif proposed_changes is not None:
         modified = proposed_changes.get('modified', [])
         count = len({(c['sheet'], str(c['part'])) for c in modified})
-        parts.insert(1, f"<p><strong>В PR: добавлено {len(proposed_changes.get('added', []))} · Изменено {count} · Удалено {len(proposed_changes.get('deleted', []))} · Нерешённых конфликтов {len(unresolved)}</strong></p>")
+        parts.insert(1, f"<p><strong>В PR: добавлено {len(proposed_changes.get('added', []))} · Изменено {count} · Удалено {len(proposed_changes.get('deleted', []))} · {conflict_status}</strong></p>")
     else:
-        parts.insert(1, f'<p><strong>Нерешённых конфликтов: {len(unresolved)}. Итог изменений пока не рассчитан.</strong></p>')
+        parts.insert(1, f'<p><strong>{conflict_status}. Итог изменений пока не рассчитан.</strong></p>')
     sha = os.environ.get('GITHUB_SHA', '')
     run = os.environ.get('GITHUB_RUN_ID', '')
     attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '1')
@@ -178,6 +183,8 @@ def render(directory, outcome, repo, number, fork=False):
         parts.append(f'<p>PR из форка. Откройте <a href="{url}xlsm-update.yml">Объединить XLSM</a> → Run workflow → номер PR {esc(number)} → ours/theirs. Результат будет в новой ветке и новом PR общего репозитория. Личный форк и исходный PR не изменятся.</p>')
     elif unresolved:
         parts.append(f'<p>Откройте <a href="{url}xlsm-update.yml">Объединить XLSM</a> → Run workflow → master → номер PR {esc(number)} → ours или theirs → Run workflow. Независимые изменения сохранятся. При расхождении VBA выбирается весь VBA-проект стороны.</p>')
+    elif outcome != 'success' and 'existing rows moved' in str(report.get('message', '')):
+        parts.append('<p>Нужно вручную объединить книгу с проверкой ссылок либо использовать обработчик с поддержкой переноса строк. Выбор ours/theirs не снимает это ограничение. Для повторной проверки используйте новый Run workflow после исправления книги.</p>')
     elif outcome != 'success' and not (validation and validation['errors']):
         parts.append('<p>Если причина — структура книги или неподдерживаемые расширения оформления, нужен ручной разбор. Выбор ours/theirs не обходит эти ограничения.</p>')
     parts.append(f'<p><a href="{url}xlsm-check.yml">Повторить проверку по номеру PR</a>. Подробности и исходные книги находятся в Artifacts этого запуска.</p>')
@@ -193,6 +200,7 @@ if __name__ == '__main__':
     Path('xlsm-artifacts/summary.html').write_text(output, encoding='utf-8')
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
         stream.write(output)
+
 
 
 

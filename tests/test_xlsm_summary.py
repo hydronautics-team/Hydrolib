@@ -118,3 +118,23 @@ class SummaryTests(unittest.TestCase):
             Path(d, 'report.json').write_text(json.dumps({'style_changes': [
                 {'sheet': 'Parts', 'part': 'A', 'field': 'Value', 'before': 'old', 'after': 'new'}]}))
             self.assertIn('Изменения оформления: 1', render(d, 'success', 'a/b', '13'))
+
+
+
+    def test_structural_stop_never_claims_zero_conflicts(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'report.json').write_text(json.dumps({'status':'conflict','conflicts':[],
+                'message':'Chips/AP63203WU-7: existing rows moved; review references manually'}))
+            Path(d, 'pr-changes.json').write_text(json.dumps({'changes':{'added':[], 'deleted':[], 'modified':[]}}))
+            text = render(d, 'failure', 'a/b', '115')
+            self.assertIn('Поиск конфликтов не завершён', text)
+            self.assertIn('перемещены строки', text)
+            self.assertIn('AP63203WU-7', text)
+            self.assertNotIn('Нерешённых конфликтов 0', text)
+            self.assertIn('Выбор ours/theirs не снимает', text)
+
+    def test_early_failure_has_no_zero_conflict_claim(self):
+        with tempfile.TemporaryDirectory() as d:
+            text = render(d, 'failure', 'a/b', '115')
+            self.assertIn('Поиск конфликтов не завершён', text)
+            self.assertNotIn('Нерешённых конфликтов: 0', text)
