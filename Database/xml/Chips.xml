@@ -424,9 +424,9 @@
 		<FootprintRef1>SOT23-5</FootprintRef1>
 	</Part>
 	<Part>
-		<PartNumber>AP63200</PartNumber>
+		<PartNumber>AP63200WU-7</PartNumber>
 		<Description>DC-DC понижающий преобразователь, Vin: 3.8 - 40 В, adj, 2 А</Description>
-		<Comment>AP63200</Comment>
+		<Comment>AP63200WU-7</Comment>
 		<LibraryPath>Schematic\AP63200.SchLib</LibraryPath>
 		<LibraryRef>AP63200</LibraryRef>
 		<FootprintPath1>Footprints\TSOT26.PcbLib</FootprintPath1>
@@ -442,11 +442,11 @@
 		<FootprintRef1>SOIC-14</FootprintRef1>
 	</Part>
 	<Part>
-		<PartNumber>AP63203</PartNumber>
+		<PartNumber>AP63203WU-7</PartNumber>
 		<Description>DC-DC понижающий преобразователь, Vin: 3.8 - 40 В; 3,3 В; 2 А</Description>
-		<Comment>AP63203</Comment>
-		<LibraryPath>Schematic\AP63203.SchLib</LibraryPath>
-		<LibraryRef>AP63203</LibraryRef>
+		<Comment>AP63203WU-7</Comment>
+		<LibraryPath>Schematic\AP63200.SchLib</LibraryPath>
+		<LibraryRef>AP63200</LibraryRef>
 		<FootprintPath1>Footprints\TSOT26.PcbLib</FootprintPath1>
 		<FootprintRef1>TSOT26</FootprintRef1>
 	</Part>
@@ -532,11 +532,11 @@
 		<FootprintRef1>SOT23-5</FootprintRef1>
 	</Part>
 	<Part>
-		<PartNumber>AP63205</PartNumber>
+		<PartNumber>AP63205WU-7</PartNumber>
 		<Description>DC-DC понижающий преобразователь, Vin: 3.8 - 40 В; 5 В; 2 А</Description>
-		<Comment>AP63205</Comment>
-		<LibraryPath>Schematic\AP63205.SchLib</LibraryPath>
-		<LibraryRef>AP63205</LibraryRef>
+		<Comment>AP63205WU-7</Comment>
+		<LibraryPath>Schematic\AP63200.SchLib</LibraryPath>
+		<LibraryRef>AP63200</LibraryRef>
 		<FootprintPath1>Footprints\TSOT26.PcbLib</FootprintPath1>
 		<FootprintRef1>TSOT26</FootprintRef1>
 	</Part>
@@ -647,15 +647,6 @@
 		<LibraryRef>ADS1220IPWR</LibraryRef>
 		<FootprintPath1>Footprints\TSSOP-16.PcbLib</FootprintPath1>
 		<FootprintRef1>TSSOP-16</FootprintRef1>
-	</Part>
-	<Part>
-		<PartNumber>AP63203WU-7</PartNumber>
-		<Description>DC-DC Преобразователь</Description>
-		<Comment>AP63203WU-7</Comment>
-		<LibraryPath>Schematic\LM5141QRGERQ1.SchLib</LibraryPath>
-		<LibraryRef>AP63203WU-7</LibraryRef>
-		<FootprintPath1>Footprints\SOT23-8.PcbLib</FootprintPath1>
-		<FootprintRef1>SOT23-8</FootprintRef1>
 	</Part>
 	<Part>
 		<PartNumber>LM5141QRGERQ1</PartNumber>
