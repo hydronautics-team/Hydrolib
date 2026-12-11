@@ -138,3 +138,13 @@ class SummaryTests(unittest.TestCase):
             text = render(d, 'failure', 'a/b', '115')
             self.assertIn('Поиск конфликтов не завершён', text)
             self.assertNotIn('Нерешённых конфликтов: 0', text)
+
+
+    def test_row_and_formula_moves_are_visible(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'report.json').write_text(json.dumps({'row_moves': [
+                {'sheet': 'Chips', 'part': 'A', 'before': 74, 'after': 51}],
+                'formula_moves': [{'sheet': 'Totals', 'cell': 'B2', 'before': '=Chips!A74', 'after': '=Chips!A51'}]}))
+            text = render(d, 'success', 'a/b', '115')
+            self.assertIn('Перемещения компонентов: 1', text)
+            self.assertIn('Перенесённые ссылки в формулах: 1', text)

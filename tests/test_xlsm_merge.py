@@ -103,11 +103,10 @@ class MergeTests(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.run_merge()
 
-    def test_cross_row_reference_cannot_move(self):
+    def test_cross_row_reference_follows_target_when_formula_row_moves(self):
         self.ours = self.variant('ours', {'A3': 'B'})
         self.theirs = self.variant('theirs', {'A3': 'C', 'C3': '=B2'})
-        with self.assertRaises(Conflict):
-            self.run_merge()
+        self.assertEqual(self.run_merge()['C4'].value, '=B2')
 
     def test_cross_row_reference_unchanged(self):
         self.base = self.variant('newbase', {'C2': '=B99'})

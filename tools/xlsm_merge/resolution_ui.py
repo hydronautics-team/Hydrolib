@@ -50,10 +50,11 @@ conflicts.forEach((c,i)=>{
  if(!['ours','theirs'].includes(c.choice))c.choice=null;
  const card=node('section',undefined,'card');card.dataset.index=i;
  const place=[c.sheet,c.part,c.field||c.column].filter(v=>v!==undefined&&v!==null).join(' / ');
- const kind={binary_part:'VBA-проект',column_layout:'Оформление колонок',row_format:'Оформление строки',record:'Запись целиком',cell:'Поле',conditional_format:'Условное оформление целиком',cell_style:'Оформление ячейки',sheet_layout:'Параметры листа',hyperlink:'Гиперссылка',style_definition:'Определение стиля'}[c.kind]||'Конфликт';
+ const kind={binary_part:'VBA-проект',column_layout:'Оформление колонок',row_format:'Оформление строки',record:'Запись целиком',row_order:'Порядок строк листа',cell:'Поле',conditional_format:'Условное оформление целиком',cell_style:'Оформление ячейки',sheet_layout:'Параметры листа',hyperlink:'Гиперссылка',style_definition:'Определение стиля'}[c.kind]||'Конфликт';
  card.append(node('h2',`${i+1}. ${kind}${place?' · '+place:''}`));
  if(c.kind==='binary_part')card.append(node('p','VBA выбирается целиком. Объединение отдельных макросов не выполняется.','warning'));
  if(c.kind==='conditional_format')card.append(node('p','Выбирается весь набор правил условного оформления листа.','warning'));
+ if(c.kind==='row_order')card.append(node('p','Выбирается порядок существующих строк листа. Независимые изменения полей сохраняются.','warning'));
  if(c.kind==='record')card.append(node('p','Выбор относится ко всей записи, включая удаление.','warning'));
  const options=node('div',undefined,'options');
  ['ours','theirs'].forEach(side=>{const label=node('label',undefined,'option');const radio=document.createElement('input');radio.type='radio';radio.name='conflict-'+i;radio.value=side;radio.checked=c.choice===side;radio.addEventListener('change',()=>{c.choice=side;el('status').textContent='';refresh();});label.append(radio,node('strong',side==='ours'?'Наше · ours':'Их · theirs'),node('pre',display(c[side])));options.append(label);});
